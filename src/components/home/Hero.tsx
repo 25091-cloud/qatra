@@ -14,7 +14,7 @@ const LiquidScene = dynamic(() => import("./LiquidScene"), {
 function Glow() {
   return (
     <div aria-hidden className="absolute inset-0 grid place-items-center">
-      <div className="h-[42vmin] w-[70vmin] -rotate-12 rounded-[50%] bg-[radial-gradient(closest-side,#ff3a52_0%,#a50a22_45%,transparent_75%)] opacity-70 blur-2xl" />
+      <div className="h-[44vmin] w-[32vmin] rounded-[50%_50%_50%_50%/60%_60%_40%_40%] bg-[radial-gradient(closest-side,#ff3a52_0%,#a50a22_50%,transparent_80%)] opacity-80 blur-xl" />
     </div>
   );
 }
@@ -57,7 +57,7 @@ export function Hero({
         {/* 3D liquid */}
         <div className="relative order-first h-[27svh] md:order-last md:h-auto">
           <div className="absolute -inset-x-4 inset-y-0 md:-inset-x-16 md:-inset-y-10">
-            <LiquidScene pulseKey={pulseKey} reduced={reduced} mirror={t.brand === "قطرة"} />
+            <LiquidScene pulseKey={pulseKey} reduced={reduced} mirror={t.brand === "قطرة"} fallback={<Glow />} />
           </div>
         </div>
 
