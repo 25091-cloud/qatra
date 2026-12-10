@@ -197,7 +197,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
               type="submit"
               disabled={busy}
               whileTap={{ scale: 0.97 }}
-              className="sticky bottom-24 rounded-2xl bg-crimson py-4 text-lg font-semibold text-white shadow-[0_14px_30px_-12px_rgb(200_16_46/0.7)] transition hover:bg-crimson-dark disabled:opacity-70 sm:static"
+              className="rounded-2xl bg-crimson py-4 text-lg font-semibold text-white shadow-[0_14px_30px_-12px_rgb(200_16_46/0.7)] transition hover:bg-crimson-dark disabled:opacity-70"
             >
               {busy ? t.submitting : t.submit}
             </motion.button>

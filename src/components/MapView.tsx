@@ -24,7 +24,7 @@ const TILES: { id: District; col: number; row: number }[] = [
 ];
 
 function center(col: number, row: number) {
-  return { x: 150 + col * W + (row % 2 ? W / 2 : 0), y: 70 + row * R * 1.5 };
+  return { x: 132 + col * W + (row % 2 ? W / 2 : 0), y: 62 + row * R * 1.5 };
 }
 
 function hexPath(cx: number, cy: number, r: number) {
@@ -72,7 +72,7 @@ export function MapView({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div dir="ltr" className="relative overflow-hidden rounded-[28px] border border-line bg-white/70 p-2">
-          <svg viewBox="0 0 520 440" className="h-auto w-full" role="group" aria-label={t.mapTitle}>
+          <svg viewBox="0 0 420 380" className="h-auto w-full" role="group" aria-label={t.mapTitle}>
             <defs>
               <linearGradient id="sea" x1="0" x2="1">
                 <stop offset="0" stopColor="#cfe3ea" />
@@ -82,9 +82,9 @@ export function MapView({
                 <path d="M0 7 Q7 2 14 7 T28 7" fill="none" stroke="#9fc3cf" strokeWidth="1.2" opacity="0.6" />
               </pattern>
             </defs>
-            <rect x="0" y="0" width="120" height="440" fill="url(#sea)" />
-            <rect x="0" y="0" width="90" height="440" fill="url(#waves)" opacity="0.7" />
-            <text x="34" y="220" transform="rotate(-90 34 220)" textAnchor="middle" className="fill-[#5f8f9c] text-[13px] font-medium tracking-wide">
+            <rect x="0" y="0" width="100" height="380" fill="url(#sea)" />
+            <rect x="0" y="0" width="70" height="380" fill="url(#waves)" opacity="0.7" />
+            <text x="30" y="190" transform="rotate(-90 30 190)" textAnchor="middle" className="fill-[#5f8f9c] text-[13px] font-medium tracking-wide">
               {t.ocean}
             </text>
 
@@ -130,10 +130,10 @@ export function MapView({
                     strokeLinejoin="round"
                     style={{ transformOrigin: `${x}px ${y}px`, transformBox: "view-box", filter: on ? "drop-shadow(0 10px 14px rgb(155 12 35 / .3))" : undefined }}
                   />
-                  <text x={x} y={y - 4} textAnchor="middle" className={`pointer-events-none text-[22px] font-bold ${dark ? "fill-white" : "fill-ink"}`}>
+                  <text x={x} y={y - 2} textAnchor="middle" className={`pointer-events-none text-[26px] font-bold ${dark ? "fill-white" : "fill-ink"}`}>
                     {n}
                   </text>
-                  <text x={x} y={y + 16} textAnchor="middle" className={`pointer-events-none text-[11.5px] font-medium ${dark ? "fill-white/90" : "fill-muted"}`}>
+                  <text x={x} y={y + 19} textAnchor="middle" className={`pointer-events-none text-[13px] font-semibold ${dark ? "fill-white/90" : "fill-muted"}`}>
                     {DISTRICT_NAMES[id][lang]}
                   </text>
                 </g>
