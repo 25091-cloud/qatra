@@ -55,13 +55,13 @@ export function Hero({
 
       <div className="relative mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-rows-[1fr_auto] px-4 sm:px-6 md:grid-cols-[1fr_1.1fr] md:grid-rows-1">
         {/* 3D liquid */}
-        <div className="relative order-first h-[46svh] md:order-last md:h-auto">
-          <div className="absolute inset-0 md:-inset-x-24 md:-inset-y-10">
-            <LiquidScene pulseKey={pulseKey} reduced={reduced} />
+        <div className="relative order-first h-[36svh] md:order-last md:h-auto">
+          <div className="absolute -inset-x-4 inset-y-0 md:-inset-x-16 md:-inset-y-10">
+            <LiquidScene pulseKey={pulseKey} reduced={reduced} mirror={t.brand === "قطرة"} />
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-col justify-center pb-14 md:py-20">
+        <div className="relative z-10 flex flex-col justify-center pb-28 md:py-20">
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -74,7 +74,7 @@ export function Hero({
             <span className="text-white/70">{t.liveNow}</span>
           </motion.p>
 
-          <h1 className="font-hero mt-6 text-[2.6rem] font-bold leading-[1.08] tracking-tight text-balance sm:text-6xl lg:text-7xl">
+          <h1 className="font-hero mt-5 text-[2.3rem] font-bold leading-[1.08] tracking-tight text-balance sm:text-6xl lg:text-7xl">
             {words.map((w, i) => (
               <motion.span
                 key={i + w}

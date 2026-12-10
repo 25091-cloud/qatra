@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
-import type { GeoJSONSource, Map as MLMap, MapLayerMouseEvent } from "maplibre-gl";
+import type { Map as MLMap } from "maplibre-gl";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BLOOD_TYPES, HOSPITALS, MAP_PLACES, daysUntilEligible, distanceKm, inNouakchott, type LatLng } from "@/lib/blood";
@@ -12,25 +12,19 @@ import { PinIcon, ShieldIcon } from "./icons";
 
 const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 const CENTER: [number, number] = [-15.975, 18.085];
-
-function donorsGeoJSON(donors: Donor[]) {
-  return {
-    type: "FeatureCollection" as const,
-    features: donors
-      .filter((d) => d.lat != null && d.lng != null)
-      .map((d) => ({
-        type: "Feature" as const,
-        geometry: { type: "Point" as const, coordinates: [Number(d.lng), Number(d.lat)] },
-        properties: {
-          id: d.id,
-          type: d.blood_type,
-          district: d.district,
-          available: daysUntilEligible(d.last_donation) === 0 ? 1 : 0,
-          demo: d.is_demo ? 1 : 0,
-        },
-      })),
-  };
-}
+// Used if the vector style can't load: plain OpenStreetMap raster tiles.
+const FALLBACK_STYLE = {
+  version: 8 as const,
+  sources: {
+    osm: {
+      type: "raster" as const,
+      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      tileSize: 256,
+      attribution: "© OpenStreetMap contributors",
+    },
+  },
+  layers: [{ id: "osm", type: "raster" as const, source: "osm" }],
+};
 
 export function MapView({
   donors,
@@ -57,6 +51,8 @@ export function MapView({
   tRef.current = t;
   const langRef = useRef(lang);
   langRef.current = lang;
+  const donorsRef = useRef(donors);
+  donorsRef.current = donors;
 
   useEffect(() => {
     if (!box.current) return;
@@ -68,51 +64,17 @@ export function MapView({
       attributionControl: { compact: true },
     });
     map.current = m;
+    let fellBack = false;
+    m.on("error", () => {
+      if (fellBack || m.isStyleLoaded()) return;
+      fellBack = true;
+      m.setStyle(FALLBACK_STYLE);
+    });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
-    m.on("load", () => {
-      m.addSource("donors", { type: "geojson", data: donorsGeoJSON([]) });
-      // A soft halo shows the area (~1 km), never an exact spot.
-      m.addLayer({
-        id: "donor-halo",
-        type: "circle",
-        source: "donors",
-        paint: {
-          "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 10, 6, 13, 34, 15, 130],
-          "circle-color": "#c8102e",
-          "circle-opacity": 0.12,
-          "circle-blur": 0.6,
-        },
-      });
-      m.addLayer({
-        id: "donor-dot",
-        type: "circle",
-        source: "donors",
-        paint: {
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 14, 8],
-          "circle-color": ["case", ["==", ["get", "available"], 1], "#c8102e", "#d9a35b"],
-          "circle-stroke-color": "#fff",
-          "circle-stroke-width": 2,
-          "circle-opacity": ["case", ["==", ["get", "demo"], 1], 0.75, 1],
-        },
-      });
-      m.on("click", "donor-dot", (e: MapLayerMouseEvent) => {
-        const f = e.features?.[0];
-        if (!f) return;
-        const p = f.properties as { type: string; district: keyof typeof DISTRICT_NAMES; available: number; demo: number };
-        const tt = tRef.current;
-        const el = document.createElement("div");
-        el.className = "qatra-pop";
-        el.innerHTML = `<strong dir="ltr">${p.type}</strong> · ${DISTRICT_NAMES[p.district][langRef.current]}<br/><span>${
-          p.available ? tt.availableNow : ""
-        }${p.demo ? ` · ${tt.demo}` : ""}</span>`;
-        new maplibregl.Popup({ closeButton: false, offset: 10 })
-          .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
-          .setDOMContent(el)
-          .addTo(m);
-      });
-      m.on("mouseenter", "donor-dot", () => (m.getCanvas().style.cursor = "pointer"));
-      m.on("mouseleave", "donor-dot", () => (m.getCanvas().style.cursor = ""));
-
+    const ensureLayers = () => setReady(true);
+    m.on("style.load", ensureLayers);
+    setReady(true);
+    {
       for (const place of MAP_PLACES) {
         const h = HOSPITALS.find((x) => x.id === place.id);
         if (!h) continue;
@@ -127,18 +89,44 @@ export function MapView({
           .setPopup(new maplibregl.Popup({ closeButton: false, offset: 18 }).setDOMContent(pop))
           .addTo(m);
       }
-      setReady(true);
-    });
+    }
     return () => {
       m.remove();
       map.current = null;
     };
   }, []);
 
-  // live data
+  // live data: one small DOM marker per donor, with a soft ~1 km halo
+  const donorMarkers = useRef(new Map<string, maplibregl.Marker>());
   useEffect(() => {
-    if (!ready || !map.current) return;
-    (map.current.getSource("donors") as GeoJSONSource | undefined)?.setData(donorsGeoJSON(donors));
+    const m = map.current;
+    if (!m) return;
+    const seen = new Set<string>();
+    for (const d of donors) {
+      if (d.lat == null || d.lng == null) continue;
+      seen.add(d.id);
+      if (donorMarkers.current.has(d.id)) continue;
+      const available = daysUntilEligible(d.last_donation) === 0;
+      const el = document.createElement("div");
+      el.className = `qatra-donor${available ? "" : " wait"}${d.is_demo ? " demo" : ""}`;
+      el.innerHTML = "<span></span>";
+      const pop = document.createElement("div");
+      pop.className = "qatra-pop";
+      pop.innerHTML = `<strong dir="ltr">${d.blood_type}</strong> · ${DISTRICT_NAMES[d.district][langRef.current]}<br/><span>${
+        available ? tRef.current.availableNow : tRef.current.availableIn(daysUntilEligible(d.last_donation))
+      }${d.is_demo ? ` · ${tRef.current.demo}` : ""}</span>`;
+      const mk = new maplibregl.Marker({ element: el })
+        .setLngLat([Number(d.lng), Number(d.lat)])
+        .setPopup(new maplibregl.Popup({ closeButton: false, offset: 10 }).setDOMContent(pop))
+        .addTo(m);
+      donorMarkers.current.set(d.id, mk);
+    }
+    for (const [id, mk] of donorMarkers.current) {
+      if (!seen.has(id)) {
+        mk.remove();
+        donorMarkers.current.delete(id);
+      }
+    }
   }, [donors, ready]);
 
   // ripple where a new donor just appeared
