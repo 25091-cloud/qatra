@@ -55,7 +55,7 @@ export function Hero({
 
       <div className="relative mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-rows-[1fr_auto] px-4 sm:px-6 md:grid-cols-[1fr_1.1fr] md:grid-rows-1">
         {/* 3D liquid */}
-        <div className="relative order-first h-[36svh] md:order-last md:h-auto">
+        <div className="relative order-first h-[27svh] md:order-last md:h-auto">
           <div className="absolute -inset-x-4 inset-y-0 md:-inset-x-16 md:-inset-y-10">
             <LiquidScene pulseKey={pulseKey} reduced={reduced} mirror={t.brand === "قطرة"} />
           </div>
@@ -74,7 +74,7 @@ export function Hero({
             <span className="text-white/70">{t.liveNow}</span>
           </motion.p>
 
-          <h1 className="font-hero mt-5 text-[2.3rem] font-bold leading-[1.08] tracking-tight text-balance sm:text-6xl lg:text-7xl">
+          <h1 className="font-hero mt-4 text-[2.05rem] font-bold leading-[1.08] tracking-tight text-balance sm:text-6xl lg:text-7xl">
             {words.map((w, i) => (
               <motion.span
                 key={i + w}
@@ -92,7 +92,7 @@ export function Hero({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6 }}
-            className="mt-6 max-w-lg text-lg leading-relaxed text-white/70"
+            className="mt-4 max-w-lg text-base leading-relaxed text-white/70 sm:mt-6 sm:text-lg"
           >
             {t.heroSub}
           </motion.p>
@@ -101,12 +101,12 @@ export function Hero({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.75 }}
-            className="mt-9 flex flex-col gap-3 sm:flex-row"
+            className="mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row"
           >
             <button
               type="button"
               onClick={onNeed}
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-[#e0193a] px-7 py-4 text-lg font-semibold text-white shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_20px_50px_-12px_rgb(224_25_58/0.8)] transition hover:bg-[#f02446] active:scale-[0.98]"
+              className="group inline-flex items-center justify-center gap-2.5 rounded-full bg-[#e0193a] px-7 py-3.5 text-lg sm:py-4 font-semibold text-white shadow-[0_0_0_1px_rgb(255_255_255/0.08),0_20px_50px_-12px_rgb(224_25_58/0.8)] transition hover:bg-[#f02446] active:scale-[0.98]"
             >
               <SearchIcon width={20} height={20} />
               {t.needBlood}
@@ -115,7 +115,7 @@ export function Hero({
             <button
               type="button"
               onClick={onDonate}
-              className="inline-flex items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/[0.07] px-7 py-4 text-lg font-semibold backdrop-blur transition hover:bg-white/[0.12] active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2.5 rounded-full border border-white/20 bg-white/[0.07] px-7 py-3.5 text-lg sm:py-4 font-semibold backdrop-blur transition hover:bg-white/[0.12] active:scale-[0.98]"
             >
               <HeartIcon width={20} height={20} className="text-[#ff5a6e]" />
               {t.wantDonate}

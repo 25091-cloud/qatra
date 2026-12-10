@@ -7,23 +7,38 @@ import { DISTRICT_NAMES, type Dict, type Lang } from "@/lib/i18n";
 import type { BloodType, District, Donor } from "@/lib/supabase";
 import { BloodTypePicker } from "./BloodTypePicker";
 import { DonorCard } from "./DonorCard";
-import { ShieldIcon } from "./icons";
+import { PinIcon, ShieldIcon } from "./icons";
 
 export function SearchView({
   donors,
   me,
+  setMe,
   t,
   lang,
   onUrgent,
 }: {
   donors: Donor[];
   me: LatLng | null;
+  setMe: (p: LatLng | null) => void;
   t: Dict;
   lang: Lang;
   onUrgent: () => void;
 }) {
   const [type, setType] = useState<BloodType | null>(null);
   const [district, setDistrict] = useState<District | "all">("all");
+  const [locating, setLocating] = useState(false);
+  function locate() {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false);
+        setMe({ lat: p.coords.latitude, lng: p.coords.longitude });
+      },
+      () => setLocating(false),
+      { timeout: 10000 },
+    );
+  }
 
   const compatible = type ? COMPATIBLE_DONORS[type] : [];
   const results = useMemo(() => {
@@ -102,6 +117,16 @@ export function SearchView({
             </p>
           </div>
           <p className="mb-3 text-xs text-muted">{t.eligibilityNote}</p>
+          {!me && (
+            <button
+              type="button"
+              onClick={locate}
+              className="mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium"
+            >
+              <PinIcon width={16} height={16} />
+              {locating ? t.locating : t.sortByDistance}
+            </button>
+          )}
           <ul className="flex flex-col gap-3">
             <AnimatePresence mode="popLayout">
               {results.map((d, i) => (

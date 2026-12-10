@@ -64,6 +64,8 @@ export function MapView({
 
   useEffect(() => {
     if (!box.current) return;
+    // The bundler doesn't emit MapLibre's module worker, so serve a copy from /public.
+    maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
     const m = new maplibregl.Map({
       container: box.current,
       style: STYLE,
@@ -239,7 +241,7 @@ export function MapView({
           {me && (
             <div className="rounded-[28px] border border-line bg-surface p-6">
               <p className="font-semibold">{t.nearest}</p>
-              {outside && <p className="mt-1 text-xs text-muted">{t.locError}</p>}
+              {outside && <p className="mt-1 text-xs text-muted">{t.outsideCity}</p>}
               <ul className="mt-3 flex flex-col gap-2">
                 {nearest.map(({ d, km }) => (
                   <li key={d.id} className="flex items-center gap-3">

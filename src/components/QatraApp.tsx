@@ -7,7 +7,7 @@ import { BLOOD_BANK_PHONE } from "@/lib/blood";
 import { DICT, DISTRICT_NAMES, type Lang } from "@/lib/i18n";
 import type { Donor, UrgentRequest } from "@/lib/supabase";
 import { DonateView } from "./DonateView";
-import { AlertIcon, ArrowIcon, DropIcon, HeartIcon, HomeIcon, MapIcon, PhoneIcon, SearchIcon, ShieldIcon } from "./icons";
+import { AlertIcon, ArrowIcon, DropIcon, HeartIcon, HomeIcon, MapIcon, SearchIcon } from "./icons";
 import { Hero, HowItWorks } from "./home/Hero";
 import type { LatLng } from "@/lib/blood";
 import { MapView } from "./MapView";
@@ -159,7 +159,7 @@ export function QatraApp() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-6 sm:px-6 md:pb-16">
         <AnimatePresence mode="wait">
           <motion.div
-            key={view + lang}
+            key={view}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -178,6 +178,7 @@ export function QatraApp() {
               <SearchView
                 donors={donors}
                 me={me}
+                setMe={setMe}
                 t={t}
                 lang={lang}
                 onUrgent={() => {

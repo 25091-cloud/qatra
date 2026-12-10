@@ -29,16 +29,14 @@ function Liquid({ pulseKey, mirror }: { pulseKey?: string | null; mirror?: boole
   const drops = useRef<Drop[]>([]);
   const dropMeshes = useRef<(THREE.Mesh | null)[]>([]);
   const swell = useRef(0);
-  const first = useRef(true);
+  const nextSlot = useRef(0);
 
   // Each new donor launches a droplet that flies in and merges with the body.
   useEffect(() => {
     if (!pulseKey) return;
-    if (first.current) {
-      first.current = false;
-    }
     const a = Math.random() * Math.PI * 2;
-    const slot = drops.current.length % 3;
+    const slot = nextSlot.current;
+    nextSlot.current = (slot + 1) % 3;
     drops.current[slot] = {
       mesh: dropMeshes.current[slot],
       from: new THREE.Vector3(Math.cos(a) * 4.2, Math.sin(a) * 2.6, 1.2),
