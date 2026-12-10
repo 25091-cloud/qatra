@@ -15,6 +15,7 @@
   --color-wait-soft: #fbf0dc;
   --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
   --font-display: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
+  --font-hero: "Alexandria", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --animate-wave: wave 4s linear infinite;
   --animate-wave-slow: wave 7s linear infinite reverse;
   --animate-bubble: bubble 4.5s ease-in infinite;
@@ -63,3 +64,44 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* map markers */
+.qatra-hospital {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 6px 16px rgb(31 26 23 / 0.35);
+  cursor: pointer;
+}
+.qatra-me {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 8px rgb(37 99 235 / 0.2);
+}
+.qatra-ripple {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 3px solid var(--color-crimson);
+  animation: ripple 1s ease-out 3;
+}
+@keyframes ripple {
+  from { transform: scale(0.6); opacity: 1; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+.qatra-pop {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-ink);
+  line-height: 1.5;
+}
+.qatra-pop span { color: var(--color-muted); font-size: 12px; }
+.maplibregl-popup-content { border-radius: 14px !important; padding: 10px 14px !important; box-shadow: 0 10px 30px rgb(31 26 23 / 0.18) !important; }

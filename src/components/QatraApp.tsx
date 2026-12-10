@@ -8,7 +8,8 @@ import { DICT, DISTRICT_NAMES, type Lang } from "@/lib/i18n";
 import type { Donor, UrgentRequest } from "@/lib/supabase";
 import { DonateView } from "./DonateView";
 import { AlertIcon, ArrowIcon, DropIcon, HeartIcon, HomeIcon, MapIcon, PhoneIcon, SearchIcon, ShieldIcon } from "./icons";
-import { LiveDrop } from "./LiveDrop";
+import { Hero, HowItWorks } from "./home/Hero";
+import type { LatLng } from "@/lib/blood";
 import { MapView } from "./MapView";
 import { SearchView } from "./SearchView";
 import { hospitalName, UrgentView } from "./UrgentView";
@@ -22,6 +23,7 @@ export function QatraApp() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [origin, setOrigin] = useState("");
   const [urgentForm, setUrgentForm] = useState(false);
+  const [me, setMe] = useState<LatLng | null>(null);
   const t = DICT[lang];
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export function QatraApp() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* header */}
-      <header className="sticky top-0 z-30 border-b border-line/70 bg-sand/80 backdrop-blur-md">
+      <header className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors ${view === "home" ? "border-white/10 bg-[#070304]/70 text-white" : "border-line/70 bg-sand/80"}`}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <button type="button" onClick={() => go("home")} className="flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-crimson text-white">
@@ -85,7 +87,7 @@ export function QatraApp() {
                 type="button"
                 onClick={() => go(id)}
                 aria-current={view === id ? "page" : undefined}
-                className={`relative rounded-full px-4 py-2 text-sm font-medium transition ${view === id ? "text-ink" : "text-muted hover:text-ink"}`}
+                className={`relative rounded-full px-4 py-2 text-sm font-medium transition ${view === "home" ? "text-white/70 hover:text-white" : view === id ? "text-ink" : "text-muted hover:text-ink"}`}
               >
                 {view === id && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-white shadow-sm" />}
                 {label}
@@ -97,7 +99,7 @@ export function QatraApp() {
           </nav>
 
           <div className="ms-auto flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-muted sm:flex">
+            <span className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium sm:flex ${view === "home" ? "bg-white/10 text-white/70" : "bg-white text-muted"}`}>
               <span className="h-2 w-2 animate-live rounded-full bg-crimson" />
               {t.liveNow}
             </span>
@@ -140,6 +142,20 @@ export function QatraApp() {
         </AnimatePresence>
       </div>
 
+      {view === "home" && (
+        <>
+          <Hero
+            t={t}
+            count={donors.length}
+            demoCount={donors.filter((d) => d.is_demo).length}
+            pulseKey={lastDonorId}
+            onNeed={() => go("search")}
+            onDonate={() => go("donate")}
+          />
+          <HowItWorks t={t} />
+        </>
+      )}
+
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-6 sm:px-6 md:pb-16">
         <AnimatePresence mode="wait">
           <motion.div
@@ -152,8 +168,6 @@ export function QatraApp() {
             {view === "home" && (
               <Home
                 lang={lang}
-                count={donors.length}
-                lastDonorId={lastDonorId}
                 origin={origin}
                 latestUrgent={latestUrgent}
                 urgentCount={latestUrgent ? responses[latestUrgent.id] ?? 0 : 0}
@@ -163,6 +177,7 @@ export function QatraApp() {
             {view === "search" && (
               <SearchView
                 donors={donors}
+                me={me}
                 t={t}
                 lang={lang}
                 onUrgent={() => {
@@ -173,7 +188,7 @@ export function QatraApp() {
             )}
             {view === "donate" && <DonateView t={t} lang={lang} />}
             {view === "urgent" && <UrgentView requests={requests} responses={responses} t={t} lang={lang} openForm={urgentForm} />}
-            {view === "map" && <MapView donors={donors} t={t} lang={lang} lastDonorId={lastDonorId} />}
+            {view === "map" && <MapView donors={donors} t={t} lang={lang} lastDonorId={lastDonorId} me={me} setMe={setMe} />}
           </motion.div>
         </AnimatePresence>
       </main>
@@ -208,16 +223,12 @@ export function QatraApp() {
 
 function Home({
   lang,
-  count,
-  lastDonorId,
   origin,
   latestUrgent,
   urgentCount,
   go,
 }: {
   lang: Lang;
-  count: number;
-  lastDonorId: string | null;
   origin: string;
   latestUrgent?: UrgentRequest;
   urgentCount: number;
@@ -225,7 +236,7 @@ function Home({
 }) {
   const t = DICT[lang];
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-6 pt-4">
       <AnimatePresence>
         {latestUrgent && (
           <motion.button
@@ -248,76 +259,6 @@ function Home({
           </motion.button>
         )}
       </AnimatePresence>
-
-      <section className="grid items-center gap-10 md:grid-cols-[1.15fr_1fr]">
-        <div>
-          <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-crimson shadow-sm"
-          >
-            <DropIcon width={16} height={16} fill="currentColor" stroke="none" />
-            {t.tagline}
-          </motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="mt-5 font-display text-[2.4rem] font-bold leading-[1.15] tracking-tight text-balance sm:text-5xl lg:text-6xl"
-          >
-            {t.heroTitle}
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="mt-5 max-w-xl text-lg leading-relaxed text-muted"
-          >
-            {t.heroSub}
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="mt-8 flex flex-col gap-3 sm:flex-row"
-          >
-            <button
-              type="button"
-              onClick={() => go("search")}
-              className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-crimson px-7 py-4 text-lg font-semibold text-white shadow-[0_18px_36px_-14px_rgb(200_16_46/0.75)] transition hover:bg-crimson-dark active:scale-[0.98]"
-            >
-              <SearchIcon width={20} height={20} />
-              {t.needBlood}
-            </button>
-            <button
-              type="button"
-              onClick={() => go("donate")}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl border border-ink/15 bg-white px-7 py-4 text-lg font-semibold transition hover:border-ink/40 active:scale-[0.98]"
-            >
-              <HeartIcon width={20} height={20} className="text-crimson" />
-              {t.wantDonate}
-            </button>
-          </motion.div>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted">
-            <span className="inline-flex items-center gap-2">
-              <ShieldIcon width={18} height={18} className="text-ok" />
-              {t.privacy}
-            </span>
-            <a href={`tel:${BLOOD_BANK_PHONE.replace(/\s/g, "")}`} className="inline-flex items-center gap-2 hover:text-ink">
-              <PhoneIcon width={17} height={17} />
-              {t.bloodBank}
-            </a>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-center">
-          <LiveDrop count={count} pulseKey={lastDonorId} />
-          <p className="mt-8 flex items-center gap-2 text-muted">
-            <span className="h-2 w-2 animate-live rounded-full bg-crimson" />
-            <span className="font-medium text-ink">{t.donorsCount}</span> · {t.liveNow}
-          </p>
-        </div>
-      </section>
 
       <section className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
         <button type="button" onClick={() => go("map")} className="group rounded-3xl border border-line bg-white p-6 text-start transition hover:border-crimson/30">

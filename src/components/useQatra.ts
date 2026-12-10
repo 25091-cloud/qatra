@@ -19,7 +19,7 @@ export function useQatra(onDonor: (d: Donor) => void, onRequest: (r: UrgentReque
     const [d, r, s] = await Promise.all([
       supabase
         .from("donors")
-        .select("id,name,blood_type,district,last_donation,created_at")
+        .select("id,name,blood_type,district,last_donation,created_at,lat,lng,is_demo")
         .order("created_at", { ascending: false })
         .limit(1000),
       supabase

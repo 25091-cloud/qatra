@@ -1,44 +1,35 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useMemo, useState } from "react";
-import { BLOOD_TYPES, daysUntilEligible } from "@/lib/blood";
+import "maplibre-gl/dist/maplibre-gl.css";
+import * as maplibregl from "maplibre-gl";
+import type { GeoJSONSource, Map as MLMap, MapLayerMouseEvent } from "maplibre-gl";
+import { motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BLOOD_TYPES, HOSPITALS, MAP_PLACES, daysUntilEligible, distanceKm, inNouakchott, type LatLng } from "@/lib/blood";
 import { DISTRICT_NAMES, type Dict, type Lang } from "@/lib/i18n";
-import type { District, Donor } from "@/lib/supabase";
+import type { Donor } from "@/lib/supabase";
+import { PinIcon, ShieldIcon } from "./icons";
 
-const R = 52;
-const W = Math.sqrt(3) * R;
+const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const CENTER: [number, number] = [-15.975, 18.085];
 
-// Schematic hex layout, roughly following the city: coast to the west, Teyarett and
-// Dar Naïm to the north, Riyad to the south-east, El Mina on the southern coast.
-const TILES: { id: District; col: number; row: number }[] = [
-  { id: "teyarett", col: 1, row: 0 },
-  { id: "dar_naim", col: 2, row: 0 },
-  { id: "tevragh_zeina", col: 0, row: 1 },
-  { id: "ksar", col: 1, row: 1 },
-  { id: "toujounine", col: 2, row: 1 },
-  { id: "sebkha", col: 0, row: 2 },
-  { id: "arafat", col: 1, row: 2 },
-  { id: "riyad", col: 2, row: 2 },
-  { id: "el_mina", col: 0, row: 3 },
-];
-
-function center(col: number, row: number) {
-  return { x: 132 + col * W + (row % 2 ? W / 2 : 0), y: 62 + row * R * 1.5 };
-}
-
-function hexPath(cx: number, cy: number, r: number) {
-  const pts = Array.from({ length: 6 }, (_, i) => {
-    const a = (Math.PI / 180) * (60 * i - 30);
-    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
-  });
-  return `M${pts.join("L")}Z`;
-}
-
-function mix(a: string, b: string, t: number) {
-  const pa = a.match(/\w\w/g)!.map((h) => parseInt(h, 16));
-  const pb = b.match(/\w\w/g)!.map((h) => parseInt(h, 16));
-  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(",")})`;
+function donorsGeoJSON(donors: Donor[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: donors
+      .filter((d) => d.lat != null && d.lng != null)
+      .map((d) => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates: [Number(d.lng), Number(d.lat)] },
+        properties: {
+          id: d.id,
+          type: d.blood_type,
+          district: d.district,
+          available: daysUntilEligible(d.last_donation) === 0 ? 1 : 0,
+          demo: d.is_demo ? 1 : 0,
+        },
+      })),
+  };
 }
 
 export function MapView({
@@ -46,147 +37,232 @@ export function MapView({
   t,
   lang,
   lastDonorId,
+  me,
+  setMe,
 }: {
   donors: Donor[];
   t: Dict;
   lang: Lang;
   lastDonorId: string | null;
+  me: LatLng | null;
+  setMe: (p: LatLng | null) => void;
 }) {
-  const [selected, setSelected] = useState<District | null>("ksar");
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MLMap | null>(null);
+  const meMarker = useRef<maplibregl.Marker | null>(null);
+  const [ready, setReady] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locErr, setLocErr] = useState(false);
+  const tRef = useRef(t);
+  tRef.current = t;
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
-  const stats = useMemo(() => {
-    const by: Record<string, Donor[]> = {};
-    for (const d of donors) (by[d.district] ??= []).push(d);
-    return by;
-  }, [donors]);
-  const max = Math.max(1, ...TILES.map((x) => stats[x.id]?.length ?? 0));
-  const lastDistrict = donors.find((d) => d.id === lastDonorId)?.district;
+  useEffect(() => {
+    if (!box.current) return;
+    const m = new maplibregl.Map({
+      container: box.current,
+      style: STYLE,
+      center: CENTER,
+      zoom: 11.4,
+      attributionControl: { compact: true },
+    });
+    map.current = m;
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+    m.on("load", () => {
+      m.addSource("donors", { type: "geojson", data: donorsGeoJSON([]) });
+      // A soft halo shows the area (~1 km), never an exact spot.
+      m.addLayer({
+        id: "donor-halo",
+        type: "circle",
+        source: "donors",
+        paint: {
+          "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 10, 6, 13, 34, 15, 130],
+          "circle-color": "#c8102e",
+          "circle-opacity": 0.12,
+          "circle-blur": 0.6,
+        },
+      });
+      m.addLayer({
+        id: "donor-dot",
+        type: "circle",
+        source: "donors",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 14, 8],
+          "circle-color": ["case", ["==", ["get", "available"], 1], "#c8102e", "#d9a35b"],
+          "circle-stroke-color": "#fff",
+          "circle-stroke-width": 2,
+          "circle-opacity": ["case", ["==", ["get", "demo"], 1], 0.75, 1],
+        },
+      });
+      m.on("click", "donor-dot", (e: MapLayerMouseEvent) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const p = f.properties as { type: string; district: keyof typeof DISTRICT_NAMES; available: number; demo: number };
+        const tt = tRef.current;
+        const el = document.createElement("div");
+        el.className = "qatra-pop";
+        el.innerHTML = `<strong dir="ltr">${p.type}</strong> · ${DISTRICT_NAMES[p.district][langRef.current]}<br/><span>${
+          p.available ? tt.availableNow : ""
+        }${p.demo ? ` · ${tt.demo}` : ""}</span>`;
+        new maplibregl.Popup({ closeButton: false, offset: 10 })
+          .setLngLat((f.geometry as GeoJSON.Point).coordinates as [number, number])
+          .setDOMContent(el)
+          .addTo(m);
+      });
+      m.on("mouseenter", "donor-dot", () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", "donor-dot", () => (m.getCanvas().style.cursor = ""));
 
-  const sel = selected ? stats[selected] ?? [] : [];
-  const selAvail = sel.filter((d) => daysUntilEligible(d.last_donation) === 0).length;
+      for (const place of MAP_PLACES) {
+        const h = HOSPITALS.find((x) => x.id === place.id);
+        if (!h) continue;
+        const el = document.createElement("div");
+        el.className = "qatra-hospital";
+        el.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+        const pop = document.createElement("div");
+        pop.className = "qatra-pop";
+        pop.innerHTML = `<strong>${h[langRef.current]}</strong><br/><span>${place.source}</span>`;
+        new maplibregl.Marker({ element: el })
+          .setLngLat([place.lng, place.lat])
+          .setPopup(new maplibregl.Popup({ closeButton: false, offset: 18 }).setDOMContent(pop))
+          .addTo(m);
+      }
+      setReady(true);
+    });
+    return () => {
+      m.remove();
+      map.current = null;
+    };
+  }, []);
+
+  // live data
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    (map.current.getSource("donors") as GeoJSONSource | undefined)?.setData(donorsGeoJSON(donors));
+  }, [donors, ready]);
+
+  // ripple where a new donor just appeared
+  useEffect(() => {
+    if (!ready || !map.current || !lastDonorId) return;
+    const d = donors.find((x) => x.id === lastDonorId);
+    if (!d || d.lat == null || d.lng == null) return;
+    const el = document.createElement("div");
+    el.className = "qatra-ripple";
+    const mk = new maplibregl.Marker({ element: el }).setLngLat([Number(d.lng), Number(d.lat)]).addTo(map.current);
+    const id = setTimeout(() => mk.remove(), 3200);
+    return () => clearTimeout(id);
+  }, [lastDonorId, donors, ready]);
+
+  // my position
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    meMarker.current?.remove();
+    if (!me) return;
+    const el = document.createElement("div");
+    el.className = "qatra-me";
+    meMarker.current = new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map.current);
+    map.current.flyTo({ center: [me.lng, me.lat], zoom: 13, speed: 1.2 });
+  }, [me, ready]);
+
+  function locate() {
+    if (!navigator.geolocation) return setLocErr(true);
+    setLocating(true);
+    setLocErr(false);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => {
+        setLocating(false);
+        setLocErr(true);
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }
+
+  const located = donors.filter((d) => d.lat != null && d.lng != null);
+  const avail = located.filter((d) => daysUntilEligible(d.last_donation) === 0).length;
+  const nearest = useMemo(() => {
+    if (!me) return [];
+    return located
+      .map((d) => ({ d, km: distanceKm(me, { lat: Number(d.lat), lng: Number(d.lng) }) }))
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 4);
+  }, [me, located]);
+  const outside = me && !inNouakchott(me);
 
   return (
-    <section className="mx-auto max-w-5xl">
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{t.mapTitle}</h1>
+    <section className="mx-auto max-w-6xl">
+      <h1 className="font-hero text-3xl font-bold tracking-tight sm:text-4xl">{t.mapTitle}</h1>
       <p className="mt-1 text-muted">{t.mapSub}</p>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div dir="ltr" className="relative overflow-hidden rounded-[28px] border border-line bg-white/70 p-2">
-          <svg viewBox="0 0 420 380" className="h-auto w-full" role="group" aria-label={t.mapTitle}>
-            <defs>
-              <linearGradient id="sea" x1="0" x2="1">
-                <stop offset="0" stopColor="#cfe3ea" />
-                <stop offset="1" stopColor="#e9f2f3" stopOpacity="0" />
-              </linearGradient>
-              <pattern id="waves" width="28" height="14" patternUnits="userSpaceOnUse">
-                <path d="M0 7 Q7 2 14 7 T28 7" fill="none" stroke="#9fc3cf" strokeWidth="1.2" opacity="0.6" />
-              </pattern>
-            </defs>
-            <rect x="0" y="0" width="100" height="380" fill="url(#sea)" />
-            <rect x="0" y="0" width="70" height="380" fill="url(#waves)" opacity="0.7" />
-            <text x="30" y="190" transform="rotate(-90 30 190)" textAnchor="middle" className="fill-[#5f8f9c] text-[13px] font-medium tracking-wide">
-              {t.ocean}
-            </text>
-
-            {TILES.map(({ id, col, row }) => {
-              const { x, y } = center(col, row);
-              const n = stats[id]?.length ?? 0;
-              const k = n / max;
-              const on = selected === id;
-              const fill = n === 0 ? "#f2ece2" : mix("f6d4d8", "c8102e", k);
-              const dark = n > 0 && k > 0.45;
-              return (
-                <g
-                  key={id}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={on}
-                  aria-label={`${DISTRICT_NAMES[id][lang]}: ${n}`}
-                  onClick={() => setSelected(id)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSelected(id)}
-                  className="cursor-pointer outline-none"
-                >
-                  {lastDistrict === id && (
-                    <motion.path
-                      key={lastDonorId}
-                      d={hexPath(x, y, R - 4)}
-                      fill="none"
-                      stroke="#c8102e"
-                      strokeWidth="3"
-                      initial={{ scale: 1, opacity: 0.9 }}
-                      animate={{ scale: 1.5, opacity: 0 }}
-                      transition={{ duration: 1.6, repeat: 2 }}
-                      style={{ transformOrigin: `${x}px ${y}px`, transformBox: "view-box" }}
-                    />
-                  )}
-                  <motion.path
-                    d={hexPath(x, y, R - 4)}
-                    initial={false}
-                    animate={{ fill, scale: on ? 1.06 : 1 }}
-                    whileHover={{ scale: 1.08 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
-                    stroke={on ? "#1f1a17" : "#fff"}
-                    strokeWidth={on ? 3 : 2}
-                    strokeLinejoin="round"
-                    style={{ transformOrigin: `${x}px ${y}px`, transformBox: "view-box", filter: on ? "drop-shadow(0 10px 14px rgb(155 12 35 / .3))" : undefined }}
-                  />
-                  <text x={x} y={y - 2} textAnchor="middle" className={`pointer-events-none text-[26px] font-bold ${dark ? "fill-white" : "fill-ink"}`}>
-                    {n}
-                  </text>
-                  <text x={x} y={y + 19} textAnchor="middle" className={`pointer-events-none text-[13px] font-semibold ${dark ? "fill-white/90" : "fill-muted"}`}>
-                    {DISTRICT_NAMES[id][lang]}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-          <span className="absolute bottom-3 right-4 rounded-full bg-white/80 px-2.5 py-1 text-[11px] text-muted">{t.mapNote}</span>
+      <div className="mt-6 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="relative overflow-hidden rounded-[28px] border border-line bg-sand-2">
+          <div ref={box} dir="ltr" className="h-[62svh] min-h-[380px] w-full" />
+          <button
+            type="button"
+            onClick={locate}
+            className="absolute bottom-4 start-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          >
+            <PinIcon width={18} height={18} />
+            {locating ? t.locating : t.locate}
+          </button>
+          {locErr && <p className="absolute bottom-16 start-4 rounded-xl bg-white px-3 py-2 text-xs text-crimson shadow">{t.locError}</p>}
         </div>
 
-        <AnimatePresence mode="wait">
-          {selected && (
-            <motion.div
-              key={selected}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="rounded-[28px] border border-line bg-white p-6"
-            >
-              <p className="text-sm text-muted">{t.pickDistrict}</p>
-              <h2 className="font-display text-2xl font-bold">{DISTRICT_NAMES[selected][lang]}</h2>
-              <div className="mt-4 flex gap-6">
-                <div>
-                  <p className="font-display text-4xl font-bold text-crimson tabular-nums">{sel.length}</p>
-                  <p className="text-sm text-muted">{t.donorsCount}</p>
-                </div>
-                <div>
-                  <p className="font-display text-4xl font-bold text-ok tabular-nums">{selAvail}</p>
-                  <p className="text-sm text-muted">{t.availableNow}</p>
-                </div>
+        <div className="flex flex-col gap-4">
+          <div className="rounded-[28px] border border-line bg-white p-6">
+            <div className="flex gap-6">
+              <div>
+                <p className="font-hero text-4xl font-bold tabular-nums text-crimson">{located.length}</p>
+                <p className="text-sm text-muted">{t.withLocation}</p>
               </div>
-              <div className="mt-6 flex flex-col gap-2" dir="ltr">
-                {BLOOD_TYPES.map((bt) => {
-                  const c = sel.filter((d) => d.blood_type === bt).length;
-                  const pct = sel.length ? (c / sel.length) * 100 : 0;
-                  return (
-                    <div key={bt} className="flex items-center gap-3">
-                      <span className="w-9 font-display text-sm font-bold">{bt}</span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand-2">
-                        <motion.div
-                          className="h-full rounded-full bg-crimson"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${pct}%` }}
-                          transition={{ type: "spring", stiffness: 120, damping: 20 }}
-                        />
-                      </div>
-                      <span className="w-6 text-end text-sm tabular-nums text-muted">{c}</span>
+              <div>
+                <p className="font-hero text-4xl font-bold tabular-nums text-ok">{avail}</p>
+                <p className="text-sm text-muted">{t.availableNow}</p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-col gap-2" dir="ltr">
+              {BLOOD_TYPES.map((bt) => {
+                const c = located.filter((d) => d.blood_type === bt).length;
+                const pct = located.length ? (c / located.length) * 100 : 0;
+                return (
+                  <div key={bt} className="flex items-center gap-3">
+                    <span className="w-9 text-sm font-bold">{bt}</span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sand-2">
+                      <motion.div className="h-full rounded-full bg-crimson" initial={{ width: 0 }} animate={{ width: `${pct}%` }} />
                     </div>
-                  );
-                })}
-              </div>
-            </motion.div>
+                    <span className="w-6 text-end text-sm tabular-nums text-muted">{c}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {me && (
+            <div className="rounded-[28px] border border-line bg-white p-6">
+              <p className="font-semibold">{t.nearest}</p>
+              {outside && <p className="mt-1 text-xs text-muted">{t.locError}</p>}
+              <ul className="mt-3 flex flex-col gap-2">
+                {nearest.map(({ d, km }) => (
+                  <li key={d.id} className="flex items-center gap-3">
+                    <span dir="ltr" className="grid h-9 w-11 place-items-center rounded-xl bg-blush text-sm font-bold text-crimson">{d.blood_type}</span>
+                    <span className="flex-1 text-sm">{DISTRICT_NAMES[d.district][lang]}</span>
+                    <span className="text-sm font-semibold tabular-nums">{t.km(km)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-        </AnimatePresence>
+
+          <div className="flex flex-col gap-2 rounded-[22px] bg-sand-2 p-4 text-xs text-muted">
+            <span className="flex items-center gap-2"><ShieldIcon width={16} height={16} className="text-ok" />{t.approx}</span>
+            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border-2 border-white bg-crimson shadow" />{t.availableNow}</span>
+            <span className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-md bg-ink text-[10px] text-white">+</span>{t.hospitals}</span>
+            {located.some((d) => d.is_demo) && <span>{t.demoApprox}</span>}
+          </div>
+        </div>
       </div>
     </section>
   );

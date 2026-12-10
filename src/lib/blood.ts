@@ -52,3 +52,25 @@ export function whatsappLink(phone: string, text: string) {
   if (digits.length === 8) digits = "222" + digits;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+export type LatLng = { lat: number; lng: number };
+
+/** Great-circle distance in km. */
+export function distanceKm(a: LatLng, b: LatLng) {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat);
+  const dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/** Rough Nouakchott bounds; positions outside are not stored. */
+export function inNouakchott(p: LatLng) {
+  return p.lat > 17.8 && p.lat < 18.4 && p.lng > -16.2 && p.lng < -15.7;
+}
+
+// Coordinates with their public source. Others are left off the map until verified.
+export const MAP_PLACES = [
+  { id: "chn", lat: 18.0875, lng: -15.9881, source: "Wikipedia: Grand National Hospital of Mauritania" },
+  { id: "zayed", lat: 18.0750747, lng: -15.9358175, source: "Waze / Elidge listing" },
+];

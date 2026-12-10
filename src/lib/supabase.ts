@@ -16,6 +16,9 @@ export type Donor = {
   district: District;
   last_donation: string | null;
   created_at: string;
+  lat: number | null;
+  lng: number | null;
+  is_demo: boolean;
 };
 
 export type UrgentRequest = {

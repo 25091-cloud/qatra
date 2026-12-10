@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
-import { COMPATIBLE_DONORS, DISTRICTS, daysUntilEligible } from "@/lib/blood";
+import { COMPATIBLE_DONORS, DISTRICTS, daysUntilEligible, distanceKm, type LatLng } from "@/lib/blood";
 import { DISTRICT_NAMES, type Dict, type Lang } from "@/lib/i18n";
 import type { BloodType, District, Donor } from "@/lib/supabase";
 import { BloodTypePicker } from "./BloodTypePicker";
@@ -11,11 +11,13 @@ import { ShieldIcon } from "./icons";
 
 export function SearchView({
   donors,
+  me,
   t,
   lang,
   onUrgent,
 }: {
   donors: Donor[];
+  me: LatLng | null;
   t: Dict;
   lang: Lang;
   onUrgent: () => void;
@@ -33,12 +35,17 @@ export function SearchView({
         const wa = daysUntilEligible(a.last_donation) > 0 ? 1 : 0;
         const wb = daysUntilEligible(b.last_donation) > 0 ? 1 : 0;
         if (wa !== wb) return wa - wb;
+        if (me) {
+          const da = a.lat != null && a.lng != null ? distanceKm(me, { lat: a.lat, lng: a.lng }) : 999;
+          const db = b.lat != null && b.lng != null ? distanceKm(me, { lat: b.lat, lng: b.lng }) : 999;
+          if (Math.abs(da - db) > 0.3) return da - db;
+        }
         const ea = a.blood_type === type ? 0 : 1;
         const eb = b.blood_type === type ? 0 : 1;
         if (ea !== eb) return ea - eb;
         return b.created_at.localeCompare(a.created_at);
       });
-  }, [donors, type, district, compatible]);
+  }, [donors, type, district, compatible, me]);
 
   return (
     <section className="mx-auto max-w-2xl">
@@ -94,10 +101,11 @@ export function SearchView({
               <ShieldIcon width={15} height={15} /> {t.privacy}
             </p>
           </div>
+          <p className="mb-3 text-xs text-muted">{t.eligibilityNote}</p>
           <ul className="flex flex-col gap-3">
             <AnimatePresence mode="popLayout">
               {results.map((d, i) => (
-                <DonorCard key={d.id} donor={d} wanted={type} t={t} lang={lang} index={i} />
+                <DonorCard key={d.id} donor={d} wanted={type} t={t} lang={lang} index={i} me={me} />
               ))}
             </AnimatePresence>
           </ul>

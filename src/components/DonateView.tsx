@@ -2,11 +2,11 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { DISTRICTS } from "@/lib/blood";
+import { DISTRICTS, inNouakchott, type LatLng } from "@/lib/blood";
 import { DISTRICT_NAMES, type Dict, type Lang } from "@/lib/i18n";
 import { supabase, type BloodType, type District } from "@/lib/supabase";
 import { BloodTypePicker } from "./BloodTypePicker";
-import { HeartIcon, ShieldIcon } from "./icons";
+import { HeartIcon, PinIcon, ShieldIcon } from "./icons";
 
 const field =
   "w-full rounded-2xl border border-line bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-muted/60 focus:border-crimson focus:ring-4 focus:ring-crimson/10";
@@ -20,6 +20,23 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ name: string; type: BloodType } | null>(null);
+  const [pos, setPos] = useState<LatLng | null>(null);
+  const [locState, setLocState] = useState<"idle" | "busy" | "error">("idle");
+
+  function addLocation() {
+    if (!navigator.geolocation) return setLocState("error");
+    setLocState("busy");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const here = { lat: p.coords.latitude, lng: p.coords.longitude };
+        if (!inNouakchott(here)) return setLocState("error");
+        setPos(here);
+        setLocState("idle");
+      },
+      () => setLocState("error"),
+      { enableHighAccuracy: false, timeout: 10000 },
+    );
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,6 +53,8 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
       p_district: district,
       p_phone: digits,
       p_last_donation: last || null,
+      p_lat: pos?.lat ?? null,
+      p_lng: pos?.lng ?? null,
     });
     setBusy(false);
     if (err) return setError(t.errorGeneric);
@@ -49,6 +68,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
     setType(null);
     setDistrict("");
     setLast("");
+    setPos(null);
     setDone(null);
   }
 
@@ -178,6 +198,18 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
                 onChange={(e) => setLast(e.target.value)}
               />
             </label>
+
+            <button
+              type="button"
+              onClick={addLocation}
+              className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-3.5 text-sm font-medium transition ${
+                pos ? "border-ok bg-ok-soft text-ok" : "border-line bg-white hover:border-ink/30"
+              }`}
+            >
+              <PinIcon width={18} height={18} />
+              {pos ? `✓ ${t.locationAdded}` : locState === "busy" ? t.locating : t.addLocation}
+            </button>
+            {locState === "error" && <p className="-mt-4 text-xs text-crimson">{t.locError}</p>}
 
             <AnimatePresence>
               {error && (

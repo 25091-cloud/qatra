@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import { daysUntilEligible, whatsappLink } from "@/lib/blood";
+import { daysUntilEligible, distanceKm, whatsappLink, type LatLng } from "@/lib/blood";
 import { DISTRICT_NAMES, type Dict, type Lang } from "@/lib/i18n";
 import { supabase, type BloodType, type Donor } from "@/lib/supabase";
 import { PinIcon, WhatsAppIcon } from "./icons";
@@ -13,17 +13,20 @@ export function DonorCard({
   t,
   lang,
   index,
+  me,
 }: {
   donor: Donor;
   wanted: BloodType;
   t: Dict;
   lang: Lang;
   index: number;
+  me?: LatLng | null;
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const wait = daysUntilEligible(donor.last_donation);
   const exact = donor.blood_type === wanted;
+  const dist = me && donor.lat != null && donor.lng != null ? distanceKm(me, { lat: donor.lat, lng: donor.lng }) : null;
 
   async function contact() {
     setBusy(true);
@@ -75,7 +78,9 @@ export function DonorCard({
           <span className="inline-flex items-center gap-1">
             <PinIcon width={15} height={15} />
             {DISTRICT_NAMES[donor.district][lang]}
+            {dist != null && <span className="font-semibold text-ink">· {t.km(dist)}</span>}
           </span>
+          {donor.is_demo && <span className="rounded-full border border-dashed border-line px-2 py-0.5 text-[11px] text-muted">{t.demo}</span>}
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
               wait === 0 ? "bg-ok-soft text-ok" : "bg-wait-soft text-wait"
