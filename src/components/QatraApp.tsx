@@ -89,7 +89,7 @@ export function QatraApp() {
                 aria-current={view === id ? "page" : undefined}
                 className={`relative rounded-full px-4 py-2 text-sm font-medium transition ${view === "home" ? "text-white/70 hover:text-white" : view === id ? "text-ink" : "text-muted hover:text-ink"}`}
               >
-                {view === id && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-white shadow-sm" />}
+                {view === id && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-surface shadow-sm" />}
                 {label}
                 {id === "urgent" && requests.length > 0 && (
                   <span className="ms-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-crimson px-1 text-[11px] font-bold text-white">{requests.length}</span>
@@ -99,18 +99,18 @@ export function QatraApp() {
           </nav>
 
           <div className="ms-auto flex items-center gap-3">
-            <span className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium sm:flex ${view === "home" ? "bg-white/10 text-white/70" : "bg-white text-muted"}`}>
+            <span className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium sm:flex ${view === "home" ? "bg-white/10 text-white/70" : "bg-surface text-muted"}`}>
               <span className="h-2 w-2 animate-live rounded-full bg-crimson" />
               {t.liveNow}
             </span>
-            <div role="group" aria-label="language" className="flex rounded-full border border-line bg-white p-0.5 text-sm font-semibold">
+            <div role="group" aria-label="language" className="flex rounded-full border border-line bg-surface p-0.5 text-sm font-semibold">
               {(["ar", "fr"] as const).map((l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setLang(l)}
                   aria-pressed={lang === l}
-                  className={`relative rounded-full px-3 py-1 transition ${lang === l ? "text-white" : "text-muted"}`}
+                  className={`relative rounded-full px-3 py-1 transition ${lang === l ? "text-sand" : "text-muted"}`}
                 >
                   {lang === l && <motion.span layoutId="lang-pill" className="absolute inset-0 -z-0 rounded-full bg-ink" />}
                   <span className="relative">{l === "ar" ? "ع" : "FR"}</span>
@@ -132,7 +132,7 @@ export function QatraApp() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               className={`pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium shadow-lg ${
-                x.tone === "urgent" ? "bg-crimson text-white" : "bg-ink text-white"
+                x.tone === "urgent" ? "bg-crimson text-white" : "bg-ink text-sand"
               }`}
             >
               {x.tone === "urgent" ? <AlertIcon width={18} height={18} /> : <DropIcon width={16} height={16} fill="currentColor" stroke="none" className="text-crimson" />}
@@ -198,7 +198,7 @@ export function QatraApp() {
       </footer>
 
       {/* mobile tab bar */}
-      <nav aria-label="main" className="fixed inset-x-3 bottom-3 z-30 rounded-[22px] border border-line bg-white/90 p-1.5 shadow-[0_10px_40px_-12px_rgb(31_26_23/0.35)] backdrop-blur-md md:hidden">
+      <nav aria-label="main" className="fixed inset-x-3 bottom-3 z-30 rounded-[22px] border border-line bg-surface/90 p-1.5 shadow-[0_10px_40px_-12px_rgb(31_26_23/0.35)] backdrop-blur-md md:hidden">
         <ul className="grid grid-cols-5">
           {nav.map(({ id, label, Icon }) => {
             const on = view === id;
@@ -261,18 +261,18 @@ function Home({
       </AnimatePresence>
 
       <section className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
-        <button type="button" onClick={() => go("map")} className="group rounded-3xl border border-line bg-white p-6 text-start transition hover:border-crimson/30">
+        <button type="button" onClick={() => go("map")} className="group rounded-3xl border border-line bg-surface p-6 text-start transition hover:border-crimson/30">
           <MapIcon className="text-crimson" />
           <h2 className="mt-4 text-lg font-semibold">{t.mapTitle}</h2>
           <p className="mt-1 text-sm text-muted">{t.mapSub}</p>
         </button>
-        <button type="button" onClick={() => go("urgent")} className="group rounded-3xl border border-line bg-white p-6 text-start transition hover:border-crimson/30">
+        <button type="button" onClick={() => go("urgent")} className="group rounded-3xl border border-line bg-surface p-6 text-start transition hover:border-crimson/30">
           <AlertIcon className="text-crimson" />
           <h2 className="mt-4 text-lg font-semibold">{t.urgentTitle}</h2>
           <p className="mt-1 text-sm text-muted">{t.urgentSub}</p>
         </button>
         {origin && (
-          <div className="hidden flex-col items-center justify-center rounded-3xl bg-ink p-5 text-white md:flex">
+          <div className="hidden flex-col items-center justify-center rounded-3xl border border-line bg-surface p-5 text-ink md:flex">
             <div className="rounded-2xl bg-white p-2.5">
               <QRCodeSVG value={origin} size={116} fgColor="#1f1a17" />
             </div>

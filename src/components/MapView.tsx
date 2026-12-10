@@ -10,7 +10,7 @@ import { DISTRICT_NAMES, type Dict, type Lang } from "@/lib/i18n";
 import type { Donor } from "@/lib/supabase";
 import { PinIcon, ShieldIcon } from "./icons";
 
-const STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 const CENTER: [number, number] = [-15.975, 18.085];
 // Used if the vector style can't load: plain OpenStreetMap raster tiles.
 const FALLBACK_STYLE = {
@@ -23,7 +23,15 @@ const FALLBACK_STYLE = {
       attribution: "© OpenStreetMap contributors",
     },
   },
-  layers: [{ id: "osm", type: "raster" as const, source: "osm" }],
+  layers: [
+    {
+      id: "osm",
+      type: "raster" as const,
+      source: "osm",
+      // swapping min/max brightness inverts the light tiles into a dark map
+      paint: { "raster-brightness-min": 1, "raster-brightness-max": 0.08, "raster-saturation": -0.7, "raster-contrast": 0.1 },
+    },
+  ],
 };
 
 export function MapView({
@@ -191,16 +199,16 @@ export function MapView({
           <button
             type="button"
             onClick={locate}
-            className="absolute bottom-4 start-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+            className="absolute bottom-4 start-4 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-sand shadow-lg"
           >
             <PinIcon width={18} height={18} />
             {locating ? t.locating : t.locate}
           </button>
-          {locErr && <p className="absolute bottom-16 start-4 rounded-xl bg-white px-3 py-2 text-xs text-crimson shadow">{t.locError}</p>}
+          {locErr && <p className="absolute bottom-16 start-4 rounded-xl bg-surface px-3 py-2 text-xs text-crimson shadow">{t.locError}</p>}
         </div>
 
         <div className="flex flex-col gap-4">
-          <div className="rounded-[28px] border border-line bg-white p-6">
+          <div className="rounded-[28px] border border-line bg-surface p-6">
             <div className="flex gap-6">
               <div>
                 <p className="font-hero text-4xl font-bold tabular-nums text-crimson">{located.length}</p>
@@ -229,7 +237,7 @@ export function MapView({
           </div>
 
           {me && (
-            <div className="rounded-[28px] border border-line bg-white p-6">
+            <div className="rounded-[28px] border border-line bg-surface p-6">
               <p className="font-semibold">{t.nearest}</p>
               {outside && <p className="mt-1 text-xs text-muted">{t.locError}</p>}
               <ul className="mt-3 flex flex-col gap-2">
@@ -247,7 +255,7 @@ export function MapView({
           <div className="flex flex-col gap-2 rounded-[22px] bg-sand-2 p-4 text-xs text-muted">
             <span className="flex items-center gap-2"><ShieldIcon width={16} height={16} className="text-ok" />{t.approx}</span>
             <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border-2 border-white bg-crimson shadow" />{t.availableNow}</span>
-            <span className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-md bg-ink text-[10px] text-white">+</span>{t.hospitals}</span>
+            <span className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded-md bg-ink text-[10px] text-sand">+</span>{t.hospitals}</span>
             {located.some((d) => d.is_demo) && <span>{t.demoApprox}</span>}
           </div>
         </div>

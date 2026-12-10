@@ -9,7 +9,7 @@ import { BloodTypePicker } from "./BloodTypePicker";
 import { HeartIcon, PinIcon, ShieldIcon } from "./icons";
 
 const field =
-  "w-full rounded-2xl border border-line bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-muted/60 focus:border-crimson focus:ring-4 focus:ring-crimson/10";
+  "w-full rounded-2xl border border-line bg-surface px-4 py-3.5 text-base outline-none transition placeholder:text-muted/60 focus:border-crimson focus:ring-4 focus:ring-crimson/10";
 
 export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: () => void }) {
   const [name, setName] = useState("");
@@ -92,7 +92,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
               <motion.span
                 key={i}
                 aria-hidden
-                className="absolute top-0 h-3 w-2 rounded-b-full rounded-t-[60%] bg-white/30"
+                className="absolute top-0 h-3 w-2 rounded-b-full rounded-t-[60%] bg-surface/30"
                 style={{ left: `${8 + i * 9}%` }}
                 initial={{ y: -20, opacity: 0 }}
                 animate={{ y: 420, opacity: [0, 1, 0] }}
@@ -103,7 +103,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
               initial={{ scale: 0 }}
               animate={{ scale: [0, 1.25, 1] }}
               transition={{ duration: 0.7, delay: 0.15 }}
-              className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-white text-crimson"
+              className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-surface text-crimson"
             >
               <HeartIcon width={38} height={38} fill="currentColor" />
             </motion.div>
@@ -117,7 +117,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
                 href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full bg-white px-6 py-3 font-semibold text-crimson transition hover:bg-white/90"
+                className="rounded-full bg-white px-6 py-3 font-semibold text-crimson transition hover:bg-surface/90"
               >
                 {t.share}
               </a>
@@ -179,7 +179,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
                     onClick={() => setDistrict(d)}
                     aria-pressed={district === d}
                     className={`rounded-xl border px-2 py-2.5 text-sm font-medium transition ${
-                      district === d ? "border-ink bg-ink text-white" : "border-line bg-white hover:border-ink/30"
+                      district === d ? "border-ink bg-ink text-sand" : "border-line bg-surface hover:border-ink/30"
                     }`}
                   >
                     {DISTRICT_NAMES[d][lang]}
@@ -203,7 +203,7 @@ export function DonateView({ t, lang, onDone }: { t: Dict; lang: Lang; onDone?: 
               type="button"
               onClick={addLocation}
               className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-3.5 text-sm font-medium transition ${
-                pos ? "border-ok bg-ok-soft text-ok" : "border-line bg-white hover:border-ink/30"
+                pos ? "border-ok bg-ok-soft text-ok" : "border-line bg-surface hover:border-ink/30"
               }`}
             >
               <PinIcon width={18} height={18} />

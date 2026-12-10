@@ -81,7 +81,7 @@ export function SearchView({
                 onClick={() => setDistrict(d)}
                 aria-pressed={on}
                 className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
-                  on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink/30"
+                  on ? "border-ink bg-ink text-sand" : "border-line bg-surface text-ink hover:border-ink/30"
                 }`}
               >
                 {d === "all" ? t.allDistricts : DISTRICT_NAMES[d][lang]}
@@ -110,7 +110,7 @@ export function SearchView({
             </AnimatePresence>
           </ul>
           {results.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line bg-white/60 p-6 text-center">
+            <div className="rounded-2xl border border-dashed border-line bg-surface/60 p-6 text-center">
               <p className="text-muted">{t.noResults}</p>
               <button
                 type="button"

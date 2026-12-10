@@ -17,7 +17,7 @@ function minutesAgo(iso: string) {
 }
 
 const field =
-  "w-full rounded-2xl border border-line bg-white px-4 py-3 text-base outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson/10";
+  "w-full rounded-2xl border border-line bg-surface px-4 py-3 text-base outline-none transition focus:border-crimson focus:ring-4 focus:ring-crimson/10";
 
 export function UrgentView({
   requests,
@@ -108,7 +108,7 @@ export function UrgentView({
             className="overflow-hidden"
             noValidate
           >
-            <div className="mt-6 flex flex-col gap-5 rounded-3xl border border-line bg-white/70 p-5">
+            <div className="mt-6 flex flex-col gap-5 rounded-3xl border border-line bg-surface/70 p-5">
               <BloodTypePicker value={type} onChange={setType} label={t.bloodType} />
               <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
                 <label className="flex flex-col gap-2">
@@ -124,9 +124,9 @@ export function UrgentView({
                 <div className="flex flex-col gap-2">
                   <span className="text-sm font-medium">{t.units}</span>
                   <div className="flex items-center gap-2" dir="ltr">
-                    <button type="button" onClick={() => setUnits((u) => Math.max(1, u - 1))} className="h-12 w-12 rounded-2xl border border-line bg-white text-xl">−</button>
+                    <button type="button" onClick={() => setUnits((u) => Math.max(1, u - 1))} className="h-12 w-12 rounded-2xl border border-line bg-surface text-xl">−</button>
                     <span className="w-8 text-center font-display text-2xl font-bold tabular-nums">{units}</span>
-                    <button type="button" onClick={() => setUnits((u) => Math.min(20, u + 1))} className="h-12 w-12 rounded-2xl border border-line bg-white text-xl">+</button>
+                    <button type="button" onClick={() => setUnits((u) => Math.min(20, u + 1))} className="h-12 w-12 rounded-2xl border border-line bg-surface text-xl">+</button>
                   </div>
                 </div>
               </div>
@@ -160,7 +160,7 @@ export function UrgentView({
                 initial={{ opacity: 0, y: -24, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 240, damping: 22 }}
-                className="relative overflow-hidden rounded-3xl border border-crimson/15 bg-white p-5 shadow-[0_18px_40px_-28px_rgb(155_12_35/0.6)]"
+                className="relative overflow-hidden rounded-3xl border border-crimson/15 bg-surface p-5 shadow-[0_18px_40px_-28px_rgb(155_12_35/0.6)]"
               >
                 <span aria-hidden className="absolute inset-y-0 start-0 w-1.5 bg-crimson" />
                 <div className="flex items-start gap-4">
@@ -184,7 +184,7 @@ export function UrgentView({
                     onClick={() => join(r.id)}
                     disabled={mine}
                     className={`flex-1 rounded-2xl py-3 font-semibold transition ${
-                      mine ? "bg-ok-soft text-ok" : "bg-ink text-white hover:bg-ink/90"
+                      mine ? "bg-ok-soft text-ok" : "bg-ink text-sand hover:bg-ink/90"
                     }`}
                   >
                     {mine ? "✓ " : ""}

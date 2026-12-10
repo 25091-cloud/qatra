@@ -52,7 +52,7 @@ export function DonorCard({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ delay: Math.min(index, 8) * 0.04, type: "spring", stiffness: 260, damping: 24 }}
-      className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_0_rgb(0_0_0/0.03)]"
+      className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_0_rgb(0_0_0/0.03)]"
     >
       <div
         dir="ltr"

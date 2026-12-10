@@ -28,7 +28,7 @@ export function BloodTypePicker({
             onClick={() => onChange(t)}
             pressed={on}
             ariaLabel={t}
-            className={`group rounded-2xl border bg-white py-4 sm:py-5 shadow-[0_1px_0_rgb(0_0_0/0.04)] transition-colors ${
+            className={`group rounded-2xl border bg-surface py-4 sm:py-5 shadow-[0_1px_0_rgb(0_0_0/0.04)] transition-colors ${
               on ? "border-crimson" : lit ? "border-crimson/40 bg-blush/60" : "border-line hover:border-crimson/40"
             }`}
           >
